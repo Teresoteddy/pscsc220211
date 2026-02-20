@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSC413 Final Project – VR Dream Villa Experience</title>
+    <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/donmccurdy/aframe-physics-system@v4.2.2/dist/aframe-physics-system.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.2.0/dist/aframe-extras.min.js"></script>
+    
+    <script>
+        AFRAME.registerComponent('water-ripple', {
+            schema: { speed: { type: 'number', default: 1 } },
+            tick: function (time, timeDelta) {
+                const mesh = this.el.getObject3D('mesh');
+                if (!mesh || !mesh.material || !mesh.material.mCap) return;
+                
+                mesh.material.map.offset.y += (this.data.speed * 0.001) * timeDelta;
+                mesh.material.map.offset.x += (this.data.speed * 0.0005) * timeDelta;
+            }
+        });
+
+        AFRAME.registerComponent('fan-rotate', {
+            schema: { speed: { type: 'vec3', default: { x: 0, y: 200, z: 0 } } },
+            tick: function (time, timeDelta) {
+                const currentRotation = this.el.getAttribute('rotation');
+                this.el.setAttribute('rotation', {
+                    x: currentRotation.x + this.data.speed.x * (timeDelta / 1000),
+                    y: currentRotation.y + this.data.speed.y * (timeDelta / 1000),
+                    z: currentRotation.z + this.data.speed.z * (timeDelta / 1000)
+                });
+            }
+        });
+
+        AFRAME.registerComponent('gate-control', {
+            init: function () {
+                this.isOpen = false;
+                this.gatePivot = this.el.parentElement;
+                this.gateDoor = this.el;
+
+                this.gateDoor.addEventListener('click', () => {
+                    if (this.isOpen) {
+                      
+                        this.gatePivot.setAttribute('animation', {
+                            property: 'rotation',
+                            to: '0 0 0',
+                            dur: 1500,
+                            easing: 'easeInOutQuad'
+                        });
+                       
+                        setTimeout(() => {
+                            this.gateDoor.setAttribute('static-body', '');
+                        }, 1500);
+                    } else {
+                       
+                        this.gatePivot.setAttribute('animation', {
+                            property: 'rotation',
+                            to: '0 -90 0', 
+                            dur: 1500,
+                            easing: 'easeInOutQuad'
+                        });
+                        
+                        this.gateDoor.removeAttribute('static-body');
+                    }
+                    this.isOpen = !this.isOpen;
+                });
+            }
+        });
+
+        AFRAME.registerComponent('door-control', {
+            schema: {
+                swing: {type: 'string', default: 'in'} 
+            },
+            init: function () {
+                this.isOpen = false;
+                this.doorPivot = this.el.parentElement;
+                this.door = this.el;
+                const openAngle = this.data.swing === 'in' ? -90 : 90;
+
+                this.door.addEventListener('click', () => {
+                    if (this.isOpen) {
+                       
+                        this.doorPivot.setAttribute('animation', {
+                            property: 'rotation',
+                            to: '0 0 0',
+                            dur: 1000,
+                            easing: 'easeInOutQuad'
+                        });
+                        
+                        setTimeout(() => { this.door.setAttribute('static-body', ''); }, 1000);
+                    } else {
+                       
+                        this.doorPivot.setAttribute('animation', {
+                            property: 'rotation',
+                            to: `0 ${openAngle} 0`,
+                            dur: 1000,
+                            easing: 'easeInOutQuad'
+                        });
+                       
+                        this.door.removeAttribute('static-body');
+                    }
+                    this.isOpen = !this.isOpen;
+                });
+            }
+        });
+    </script>
+</head>
+<body>
+
+  <a-scene physics="debug: false; gravity: -9.8" shadow="type: pcfsoft" renderer="antialias: true;" background="color: #FFFDD0">
+    
+    <a-assets>
+      
+        <img id="sky-texture" src="https://cdn.aframe.io/360-image-gallery-boilerplate/img/sechelt.jpg">
+        <img id="wood-floor" src="https://cdn.aframe.io/a-painter/images/floor.jpg">
+        <img id="wall-texture" src="https://cdn.glitch.global/2a3af8bb-e7b2-4e50-8ce2-68e3e8cf4538/white-wall.jpg?v=1660020000000">
+        <img id="water-texture" src="https://cdn.aframe.io/test/images/water.png">
+        
+        
+        <a-mixin id="wall" geometry="primitive: box; depth: 0.2; height: 3" material="side: double; src: #wall-texturerepeat: 2 2; roughness: 0.8; color: #FFF8DC" static-body shadow="cast: true; receive: true"></a-mixin>
+        <a-mixin id="floor" geometry="primitive: box; height: 0.1" material="src: #wood-floor; side: double; repeat: 4 4" static-body shadow="receive: true"></a-mixin>
+        <a-mixin id="furniture" material="color: #555; roughness: 0.6" shadow="cast: true"></a-mixin>
+    </a-assets>
+
+   
+    <a-sky src="#sky-texture"></a-sky>
+    
+    <a-plane src="#grass-texture" rotation="-90 0 0" width="100" height="100" repeat="50 50" static-body shadow="receive: true" color="#4CAF50"></a-plane>
+
+
+    <a-entity light="type: ambient; color: #FFF; intensity: 1.5"></a-entity>
+    
+    <a-entity light="type: directional; color: #BBB; intensity: 0.8; castShadow: true" position="-5 10 5"></a-entity>
+
+    <a-entity position="0 0 -5">
+        
+
+        <a-box mixin="floor" width="8" depth="8" position="0 0 0"></a-box>
+      
+        <a-box mixin="floor" width="6" depth="8" position="-7 0 0"></a-box>
+        
+        <a-box mixin="floor" width="6" depth="8" position="7 0 0"></a-box>
+
+        <a-box mixin="wall" width="20" position="0 1.5 -4"></a-box>
+        
+        <a-box mixin="wall" width="0.2" depth="8" position="-10 1.5 0"></a-box>
+        <a-box mixin="wall" width="0.2" depth="8" position="10 1.5 0"></a-box>
+        
+        <a-box mixin="wall" width="6" position="-7 1.5 4"></a-box> 
+        <a-box mixin="wall" width="6" position="7 1.5 4"></a-box>  
+        <a-box mixin="wall" width="2" position="-3 1.5 4"></a-box>
+        <a-box mixin="wall" width="2" position="3 1.5 4"></a-box>  
+        
+
+       <a-box position="0 2.6 3.9" width="4" height="0.8" depth="0.2" color="#8B4513" static-body></a-box>
+
+       <a-entity position="-2 0 3.9">
+           <a-box door-control="swing: in" 
+                  position="1 1.1 0" 
+                  width="2" height="2.2" depth="0.05" 
+                  color="lightblue" opacity="0.5" transparent="true" 
+                  static-body>
+                  <a-box position="1.8 1.1 0.05" width="0.1" height="0.4" depth="0.05" color="#333"></a-box>
+           </a-box>
+       </a-entity>
+
+       <!-- Right Door -->
+       <a-entity position="2 0 3.9">
+           <a-box door-control="swing: out" 
+                  position="-1 1.1 0" 
+                  width="2" height="2.2" depth="0.05" 
+                  color="lightblue" opacity="0.5" transparent="true" 
+                  static-body>
+                  <a-box position="-1.8 1.1 0.05" width="0.1" height="0.4" depth="0.05" color="#333"></a-box>
+           </a-box>
+       </a-entity>
+
+        <a-box mixin="wall" width="0.2" depth="5.4" position="-4 1.5 -1.3"></a-box>
+        <a-box mixin="wall" width="0.2" depth="1.4" position="-4 1.5 3.3"></a-box>
+        <a-box mixin="wall" width="0.2" depth="1.2" height="0.8" position="-4 2.6 2" color="#EDF2F4"></a-box>
+
+        <a-entity class="door-pivot" position="-4 0 1.4">
+            <a-box class="door"
+                   door-control="swing: out"
+                   position="0 1.1 0.6"
+                   width="0.1" height="2.2" depth="1.2"
+                   material="color: #8B4513"
+                   static-body shadow="cast: true">
+            </a-box>
+        </a-entity>
+
+        <a-box mixin="wall" width="0.2" depth="5.4" position="4 1.5 -1.3"></a-box>
+        <a-box mixin="wall" width="0.2" depth="1.4" position="4 1.5 3.3"></a-box>
+        <a-box mixin="wall" width="0.2" depth="1.2" height="0.8" position="4 2.6 2" color="#EDF2F4"></a-box>
+
+        <a-entity class="door-pivot" position="4 0 1.4">
+            <a-box class="door" door-control="swing: out" position="0 1.1 0.6" width="0.1" height="2.2" depth="1.2" material="color: #8B4513" static-body shadow="cast: true">
+            </a-box>
+        </a-entity>
+    
+        <a-box width="22" depth="10" height="0.2" position="0 3.1 0" color="#8B4513" shadow="cast: true"></a-box>
+
+        <a-entity position="0 0 0">
+
+            <a-box position="0 0.5 2" width="3" height="0.5" depth="1" color="#F5F5DC" shadow="cast: true" static-body></a-box>
+            <a-box position="-1.25 0.75 2" width="0.5" height="0.5" depth="1" color="#F5F5DC"></a-box>
+            <a-box position="1.25 0.75 2" width="0.5" height="0.5" depth="1" color="#F5F5DC"></a-box>
+            <a-box position="0 1 2.4" width="3" height="0.5" depth="0.2" color="#F5F5DC"></a-box>
+            
+            <a-cylinder position="0 0.4 0" radius="0.8" height="0.1" color="#DEB887" shadow="cast: true" static-body></a-cylinder>
+            <a-cylinder position="0 0.2 0" radius="0.1" height="0.4" color="#8B4513"></a-cylinder>
+
+            <a-box position="0 1.5 -3.9" width="2" height="1.2" depth="0.1" color="black"></a-box>
+            <a-box position="0 1.5 -3.85" width="1.8" height="1" depth="0.1" color="#111"></a-box> <!-- Screen -->
+
+            <a-circle position="0 0.06 0" radius="2" rotation="-90 0 0" color="#D3D3D3"></a-circle>
+
+            <a-entity position="0 2.8 0" fan-rotate>
+                <a-cylinder radius="0.1" height="0.2" color="white"></a-cylinder>
+                <a-box position="0.8 0 0" width="1.5" height="0.05" depth="0.2" color="#DEB887"></a-box>
+                <a-box position="-0.8 0 0" width="1.5" height="0.05" depth="0.2" color="#DEB887"></a-box>
+                <a-box position="0 0 0.8" width="0.2" height="0.05" depth="1.5" color="#DEB887"></a-box>
+                <a-box position="0 0 -0.8" width="0.2" height="0.05" depth="1.5" color="#DEB887"></a-box>
+            </a-entity>
+
+            <a-entity light="type: point; intensity: 0.7; distance: 10; decay: 2" position="0 2.5 0"></a-entity>
+            
+            <a-entity position="-3 0 3">
+                <a-cylinder radius="0.3" height="0.6" color="#FFF" shadow="cast: true"></a-cylinder>
+                <a-cone position="0 0.8 0" radius-bottom="0.6" height="1.5" color="#228B22"></a-cone>
+            </a-entity>
+        </a-entity>
+
+        <a-entity position="-7 0 0">
+
+            <a-box position="0 0.5 -3" width="5" height="1" depth="1" color="#EEE" shadow="cast: true" static-body></a-box>
+
+            <a-box position="-2 1.5 -3" width="1" height="3" depth="1" color="#AAA" shadow="cast: true" static-body></a-box>
+
+            <a-box position="0 1.05 -3" width="1" height="0.1" depth="0.8" color="#B0C4DE"></a-box>
+            
+            <a-box position="1.5 1.05 -3" width="1" height="0.1" depth="0.8" color="#888"></a-box>
+            <a-cylinder position="1.5 1.2 -3.3" radius="0.05" height="0.3" color="silver"></a-cylinder>
+
+            <a-box position="0 0.8 1" width="2" height="0.1" depth="3" color="#FFFFFF" shadow="cast: true" static-body></a-box>
+            <a-cylinder position="0 0.4 1" radius="0.2" height="0.8" color="#C0C0C0"></a-cylinder>
+            
+            <a-box position="-1.2 0.5 1" width="0.5" height="0.5" depth="0.5" color="#D3D3D3" static-body></a-box>
+            <a-box position="1.2 0.5 1" width="0.5" height="0.5" depth="0.5" color="#D3D3D3" static-body></a-box>
+            
+            <a-entity light="type: point; intensity: 0.6; distance: 8" position="-7 2.5 0"></a-entity>
+        </a-entity>
+
+        <a-entity position="7 0 0">
+            
+            <a-box position="0 0.3 -2" width="2.6" height="0.4" depth="3.1" color="#5D4037" shadow="cast: true" static-body></a-box> <!-- Frame -->
+            <a-box position="0 0.6 -2" width="2.4" height="0.3" depth="2.9" color="#FFF"></a-box> <!-- Mattress -->
+            <a-box position="0 0.65 -1.5" width="2.45" height="0.25" depth="1.8" color="#20B2AA"></a-box> <!-- Blanket -->
+            <a-cylinder position="-0.8 0.85 -3.1" rotation="0 0 90" radius="0.15" height="0.8" color="#FFF"></a-cylinder> <!-- Pillow L -->
+            <a-cylinder position="0.8 0.85 -3.1" rotation="0 0 90" radius="0.15" height="0.8" color="#FFF"></a-cylinder> <!-- Pillow R -->
+            <a-box position="0 1 -3.5" width="2.8" height="1.2" depth="0.2" color="#5D4037"></a-box> <!-- Headboard -->
+            
+            <a-box position="-1.8 0.4 -3" width="0.6" height="0.6" depth="0.6" color="#5D4037" shadow="cast: true" static-body></a-box>
+            <a-box position="1.8 0.4 -3" width="0.6" height="0.6" depth="0.6" color="#5D4037" shadow="cast: true" static-body></a-box>
+
+            <a-cylinder position="-1.8 0.8 -3" radius="0.1" height="0.4" color="#DAA520"></a-cylinder>
+            <a-cone position="-1.8 1.1 -3" radius-bottom="0.25" radius-top="0.1" height="0.3" color="#FFF" opacity="0.9"></a-cone>
+            <a-cylinder position="1.8 0.8 -3" radius="0.1" height="0.4" color="#DAA520"></a-cylinder>
+            <a-cone position="1.8 1.1 -3" radius-bottom="0.25" radius-top="0.1" height="0.3" color="#FFF" opacity="0.9"></a-cone>
+            
+            <a-box position="2.5 1.5 0" width="1" height="3" depth="2" color="#5D4037" shadow="cast: true" static-body></a-box>
+            
+            <a-cylinder position="0 0.06 -1" radius="1.5" height="0.02" color="#D8BFD8"></a-cylinder>
+
+            <a-box position="0 2 -3.9" width="1.5" height="1" depth="0.05" color="#FF69B4"></a-box>
+            
+            <a-entity light="type: point; intensity: 0.6; distance: 8" position="7 2.5 0"></a-entity>
+            
+    
+            <a-box position="2.9 1.5 0" width="0.1" height="1.5" depth="2" color="#87CEEB" opacity="0.6"></a-box>
+        </a-entity>
+
+    </a-entity>
+
+    <a-entity position="0 0.1 6">
+      
+        <a-box width="10" height="0.2" depth="6" color="#CCC" position="0 0 0" static-body></a-box>
+       \
+        <a-box width="8" height="0.1" depth="4" position="0 0.1 0" color="#00BFFF" opacity="0.8" water-ripple="speed: 0.5" material="src: #water-texture; transparent: true; repeat: 4 4"></a-box>
+       
+        <a-cylinder position="-3.5 0.5 -1.5" radius="0.05" height="1.5" color="silver"></a-cylinder>
+        <a-cylinder position="-3.5 0.5 -1.0" radius="0.05" height="1.5" color="silver"></a-cylinder>
+    </a-entity>
+
+   
+    <a-entity>
+
+        <a-box position="15 1 0" width="0.2" height="2" depth="30" color="#808080" static-body></a-box>
+        <a-box position="-15 1 0" width="0.2" height="2" depth="30" color="#808080" static-body></a-box>
+
+        <a-box position="0 1 -15" width="30.2" height="2" depth="0.2" color="#808080" static-body></a-box>
+
+        <a-box position="-8.5 1 15" width="13" height="2" depth="0.2" color="#808080" static-body></a-box>
+        <a-box position="8.5 1 15" width="13" height="2" depth="0.2" color="#808080" static-body></a-box>
+
+
+        <a-entity id="gate-pivot" position="-2 1 15">
+           
+            <a-box id="gate-door"
+                   gate-control
+                   position="2 0 0"
+                   width="4"
+                   height="2"
+                   depth="0.2"
+                   color="#B76F20"
+                   static-body>
+            </a-box>
+        </a-entity>
+    </a-entity>
+
+
+    <a-entity position="-12 0 -5">
+        <a-cylinder radius="0.5" height="2" color="#5D4037" static-body></a-cylinder>
+        <a-cone position="0 2.5 0" radius-bottom="2" height="4" color="#228B22"></a-cone>
+    </a-entity>
+    <a-entity position="12 0 -5">
+        <a-cylinder radius="0.5" height="2" color="#5D4037" static-body></a-cylinder>
+        <a-cone position="0 2.5 0" radius-bottom="2" height="4" color="#228B22"></a-cone>
+    </a-entity>
+
+
+    <a-entity position="8 0.5 10" rotation="0 -30 0">
+        <a-box width="2" height="1" depth="4" color="red" shadow="cast: true" static-body></a-box>
+        <a-box position="0 1 0" width="1.8" height="0.8" depth="2" color="red" opacity="0.9"></a-box>
+        <a-cylinder position="-1 -0.5 1" rotation="0 0 90" radius="0.4" height="0.2" color="black"></a-cylinder>
+        <a-cylinder position="1 -0.5 1" rotation="0 0 90" radius="0.4" height="0.2" color="black"></a-cylinder>
+        <a-cylinder position="-1 -0.5 -1" rotation="0 0 90" radius="0.4" height="0.2" color="black"></a-cylinder>
+        <a-cylinder position="1 -0.5 -1" rotation="0 0 90" radius="0.4" height="0.2" color="black"></a-cylinder>
+    </a-entity>
+
+    <a-entity id="rig" movement-controls="speed: 0.2" position="0 0 18" kinematic-body>
+        <a-entity camera position="0 1.6 0" look-controls="pointerLockEnabled: true">
+            <a-cursor color="white" scale="0.5 0.5 0.5"></a-cursor>
+        </a-entity>
+    </a-entity>
+
+  </a-scene>
+</body>
+
+</html>
